@@ -1,0 +1,66 @@
+// Run: node test/smoke.mjs https://your-deployment   (or http://localhost:8787)
+import { client, commonTests } from './lib.mjs';
+const base = (process.argv[2] || 'http://localhost:8787').replace(/\/$/, '');
+const t = client(base);
+await commonTests(t, base);
+
+let r = await t.post('/api/forms', { name: 'Contact', webhook_url: 'https://hooks.example.com/x' });
+t.check('webhooks are a paid feature', r.status === 402, r.data);
+r = await t.post('/api/forms', { name: 'Contact' });
+t.check('create form', r.status === 201 && r.data.form.public_id && r.data.form.notify_email, r.data);
+const f = r.data.form, ep = `/f/${f.public_id}`;
+const site = 'https://customer-site.example';
+const send = (body, headers = {}) => fetch(base + ep, { method: 'POST', redirect: 'manual', headers: { origin: site, ...headers }, body });
+
+let x = await send(new URLSearchParams({ name: 'Priya', email: 'priya@example.com', message: 'Hi, I want a quote for a website.' }));
+t.check('HTML form post saved and redirected to thank-you page', x.status === 303 && (x.headers.get('location') || '').includes('/thanks'), x.status);
+x = await send(JSON.stringify({ name: 'Rahul', email: 'rahul@example.com', message: 'Sent from fetch' }), { 'content-type': 'application/json' });
+const xj = await x.json();
+t.check('JSON post returns ok with CORS header for the site', x.status === 200 && xj.ok && x.headers.get('access-control-allow-origin') === site, xj);
+const fd = new FormData(); fd.append('name', 'Multi'); fd.append('topic', 'a'); fd.append('topic', 'b');
+x = await send(fd);
+t.check('multipart post with repeated fields saved', x.status === 303, x.status);
+x = await send(new URLSearchParams({ name: 'Bot', message: 'hello', _gotcha: 'filled' }));
+t.check('honeypot spam pretends success', x.status === 303, x.status);
+x = await send(new URLSearchParams({ name: 'Spammer', message: 'Cheap seo services and backlinks https://a.x https://b.x https://c.x https://d.x' }));
+t.check('link spam accepted quietly', x.status === 303, x.status);
+x = await send('', { 'content-type': 'application/x-www-form-urlencoded' });
+t.check('empty form refused', x.status === 400, x.status);
+x = await fetch(base + ep, { method: 'OPTIONS', headers: { origin: site, 'access-control-request-method': 'POST' } });
+t.check('CORS preflight answered', x.status === 204 && x.headers.get('access-control-allow-methods') === 'POST', x.status);
+x = await fetch(base + '/f/doesnotexist1', { method: 'POST', headers: { origin: site, accept: 'application/json', 'content-type': 'application/json' }, body: '{"a":"b"}' });
+t.check('unknown form gives 404', x.status === 404, x.status);
+
+r = await t.get(`/api/forms/${f.id}/submissions`);
+t.check('inbox has 3 real submissions (trap dropped, spam separated)', r.status === 200 && r.data.submissions.length === 3, r.data.submissions?.map((s) => s.data));
+const multi = r.data.submissions.find((s) => s.data.name === 'Multi');
+t.check('repeated fields joined', multi && multi.data.topic === 'a, b', multi);
+t.check('origin recorded', r.data.submissions[0].origin === 'customer-site.example', r.data.submissions[0]);
+r = await t.get(`/api/forms/${f.id}/submissions?spam=1`);
+t.check('spam folder has the link spam', r.status === 200 && r.data.submissions.length === 1, r.data);
+const sp = r.data.submissions[0]?.id;
+r = await t.patch(`/api/submissions/${sp}`, { is_spam: false });
+t.check('move from spam to inbox', r.status === 200, r.data);
+r = await t.get(`/api/forms/${f.id}/export.csv`);
+t.check('CSV export has header and 4 rows', r.status === 200 && String(r.data).trim().split('\n').length === 5 && String(r.data).startsWith('submitted_at'), String(r.data).slice(0, 200));
+r = await t.post(`/api/forms/${f.id}/read-all`, {});
+r = await t.get('/api/overview');
+t.check('overview counts and usage', r.status === 200 && r.data.forms[0].total === 4 && r.data.forms[0].unread === 0 && r.data.used >= 4, r.data);
+r = await t.patch(`/api/forms/${f.id}`, { enabled: false });
+t.check('pause form', r.status === 200 && r.data.form.enabled === 0, r.data);
+x = await send(new URLSearchParams({ name: 'Late' }));
+t.check('paused form refuses submissions', x.status === 404, x.status);
+r = await t.post('/api/forms', { name: 'Two' });
+r = await t.post('/api/forms', { name: 'Three' });
+t.check('free plan limited to 2 forms', r.status === 402, r.data);
+
+const t2 = client(base);
+await t2.post('/api/auth/signup', { name: 'Other', email: `other+${Date.now()}@example.com`, password: 'another pass 1' });
+r = await t2.get(`/api/forms/${f.id}/submissions`);
+t.check("other users can't read someone else's submissions", r.status === 404, r.status);
+r = await t2.get(`/api/forms/${f.id}/export.csv`);
+t.check("other users can't export someone else's form", r.status === 404, r.status);
+await t2.del('/api/me');
+r = await t.del(`/api/forms/${f.id}`);
+t.check('delete form', r.status === 200, r.data);
+t.summary();

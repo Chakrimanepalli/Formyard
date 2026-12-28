@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formyard · Contact forms for static websites, no server needed</title>
+<meta name="description" content="Formyard gives any website a working contact form. Point your HTML form at one link: spam is filtered, every message is saved to your inbox and emailed to you. Free plan, Pro ₹199 a month.">
+<meta property="og:title" content="Formyard · Forms without a server"><meta property="og:description" content="Point your form at one link. We handle the rest."><meta name="theme-color" content="#0b1f1d">
+<link rel="icon" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/app.css">
+<style>
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header.nav{position:absolute;top:0;left:0;right:0;z-index:20}header.nav .wrap{display:flex;align-items:center;gap:22px;height:68px}header.nav a{color:#ccfbef;font-weight:500;font-size:14px}
+.brand{color:#fff!important;font:800 20px var(--font-display)!important;display:flex;gap:10px;align-items:center}
+.hero{background:var(--hero-bg);color:#fff;padding:140px 0 90px}.hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+.hero h1{color:#fff;font-size:clamp(36px,5.5vw,60px);letter-spacing:-.035em}.hero .lead{font-size:18px;color:#c4ece4}
+.term{background:#071513;border:1px solid #1e4540;border-radius:16px;padding:18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.term .dots{display:flex;gap:6px;margin-bottom:12px}.term .dots i{width:10px;height:10px;border-radius:50%;background:#1e4540}
+.term pre{margin:0;color:#ccfbef;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}.term .k{color:#5eead4}.term .s{color:#fde68a}
+section{padding:80px 0}section h2{font-size:clamp(28px,4vw,40px)}
+.feat .card{padding:24px}.feat .ic{font-size:22px;margin-bottom:10px}
+details{border-bottom:1px solid var(--line);padding:16px 0}summary{font-weight:600;cursor:pointer}
+footer{background:#0b1f1d;color:#94b3ad;padding:36px 0;font-size:14px}footer a{color:#ccfbef}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}header.nav .links{display:none}}
+</style></head><body>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14b8a6"/><rect x="8" y="9" width="16" height="4" rx="2" fill="#fff"/><rect x="8" y="16" width="16" height="4" rx="2" fill="#fff" opacity=".7"/><rect x="8" y="23" width="9" height="3" rx="1.5" fill="#0b1f1d"/></svg>Formyard</a>
+<span class="links row" style="gap:22px"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></span><span class="spacer"></span>
+<a href="/app#/login">Log in</a><a class="btn btn-sm" style="background:#fff;color:#0b1f1d" href="/app#/signup">Start free</a></div></header>
+<main>
+<div class="hero"><div class="wrap"><div>
+  <h1>Your website's contact form, working in two minutes.</h1>
+  <p class="lead">Built your site with HTML, Webflow, Framer, Carrd or a site builder that has no backend? Point your form at Formyard. We block spam, save every message and email it to you.</p>
+  <div class="row" style="margin-top:26px"><a class="btn btn-primary" style="height:48px;padding:0 22px;background:#14b8a6;color:#0b1f1d" href="/app#/signup">Get your form link free</a><a class="btn" style="height:48px;color:#fff;border-color:rgba(255,255,255,.3)" href="#pricing">Pricing</a></div>
+  <p class="small" style="color:#9fd8cd;margin-top:12px">100 submissions a month free. No card needed.</p></div>
+  <div class="term" aria-label="Example HTML"><div class="dots"><i></i><i></i><i></i></div><pre>&lt;<span class="k">form</span> action=<span class="s">"https://…/f/a1b2c3"</span> method=<span class="s">"POST"</span>&gt;
+  &lt;<span class="k">input</span> name=<span class="s">"name"</span>&gt;
+  &lt;<span class="k">input</span> name=<span class="s">"email"</span> type=<span class="s">"email"</span>&gt;
+  &lt;<span class="k">textarea</span> name=<span class="s">"message"</span>&gt;&lt;/<span class="k">textarea</span>&gt;
+  &lt;<span class="k">button</span>&gt;Send&lt;/<span class="k">button</span>&gt;
+&lt;/<span class="k">form</span>&gt;</pre></div>
+</div></div>
+
+<section id="features"><div class="wrap"><h2>Everything a form needs, nothing to host</h2>
+<div class="grid g3 feat" style="margin-top:26px">
+  <div class="card"><div class="ic">📥</div><h3>Inbox for every form</h3><p class="muted">Read, mark and search messages in one place. Nothing gets lost in a mail filter.</p></div>
+  <div class="card"><div class="ic">🛡️</div><h3>Spam filtered</h3><p class="muted">Hidden trap field, rate limits, link and keyword checks, and optional Cloudflare Turnstile.</p></div>
+  <div class="card"><div class="ic">✉️</div><h3>Email alerts</h3><p class="muted">Each new message is emailed to you, with reply-to set to the sender so you can answer in one tap.</p></div>
+  <div class="card"><div class="ic">🔗</div><h3>Webhooks</h3><p class="muted">Send submissions to Zapier, Make, Google Sheets or your own CRM as they arrive.</p></div>
+  <div class="card"><div class="ic">📄</div><h3>CSV export</h3><p class="muted">Download all submissions for Excel or Google Sheets whenever you like.</p></div>
+  <div class="card"><div class="ic">⚙️</div><h3>Works with JavaScript too</h3><p class="muted">POST JSON from React, Vue or plain fetch and get a JSON answer back, with CORS handled.</p></div>
+</div></div></section>
+
+<section id="pricing" style="background:var(--surface)"><div class="wrap"><h2>Fair pricing in rupees</h2><p class="muted">Pay monthly by UPI, card or netbanking.</p>
+<div class="grid g3" style="margin-top:26px">
+  <div class="card plan"><h3>Free</h3><div class="price">₹0</div><ul><li>2 forms</li><li>100 submissions a month</li><li>Spam filter and inbox</li><li>Email alerts and CSV</li></ul><a class="btn btn-ghost" style="width:100%" href="/app#/signup">Start free</a></div>
+  <div class="card plan pop"><span class="badge ok" style="position:absolute;top:16px;right:16px">Most popular</span><h3>Pro</h3><div class="price">₹199<span class="small muted" style="font-weight:500"> /month</span></div><ul><li>20 forms</li><li>2,000 submissions a month</li><li>Webhooks</li><li>Your own thank-you page</li><li>Lock forms to your domain</li></ul><a class="btn btn-primary" style="width:100%" href="/app#/signup">Choose Pro</a></div>
+  <div class="card plan"><h3>Business</h3><div class="price">₹599<span class="small muted" style="font-weight:500"> /month</span></div><ul><li>100 forms</li><li>20,000 submissions a month</li><li>Everything in Pro</li><li>Made for agencies</li></ul><a class="btn btn-ghost" style="width:100%" href="/app#/signup">Choose Business</a></div>
+</div></div></section>
+
+<section id="faq"><div class="wrap" style="max-width:780px"><h2>Questions</h2>
+<details><summary>Do I need to change my website's design?</summary><p class="muted">No. Keep your own form and styling. Only the form's action link changes.</p></details>
+<details><summary>What happens after someone submits?</summary><p class="muted">They see a thank-you page (or your own on Pro), you get an email, and the message waits in your Formyard inbox.</p></details>
+<details><summary>Can I upload files?</summary><p class="muted">Not yet. Text fields of any kind work; file fields are ignored.</p></details>
+<details><summary>What if I hit the monthly limit?</summary><p class="muted">New submissions are turned away with a polite message until the next month or until you upgrade. Saved messages stay.</p></details>
+</div></section></main>
+<footer><div class="wrap row"><span>© <span id="y"></span> Formyard</span><span class="spacer"></span><a href="/app#/signup">Create account</a><a href="/app#/login">Log in</a></div></footer>
+<script>document.getElementById('y').textContent=new Date().getFullYear()</script>
+</body></html>
