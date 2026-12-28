@@ -63,4 +63,6 @@ t.check("other users can't export someone else's form", r.status === 404, r.stat
 await t2.del('/api/me');
 r = await t.del(`/api/forms/${f.id}`);
 t.check('delete form', r.status === 200, r.data);
+r = await t.del("/api/me");
+t.check("test account removed", r.status === 200, r.status);
 t.summary();
