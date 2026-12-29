@@ -37,6 +37,7 @@ window.PRODUCT = {
     const pro = A.me.plan !== 'free';
     return `<div class="field"><label for="fn">Form name</label><input id="fn" name="name" required maxlength="80" value="${A.esc(f.name || '')}" placeholder="Contact form"></div>
       <div class="field"><label for="fe">Send new submissions to</label><input id="fe" name="notify_email" type="email" value="${A.esc(f.notify_email ?? A.me.email)}"></div>
+      <div class="field"><label for="fa">Automatic reply to the sender (optional)</label><textarea id="fa" name="autoreply" rows="3" maxlength="2000" placeholder="Thanks for writing to us. We reply within one working day.">${A.esc(f.autoreply || '')}</textarea><div class="hint">Sent when the form has an email field.</div></div>
       <fieldset ${pro ? '' : 'disabled'} style="border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px"><legend class="small" style="font-weight:600;padding:0 6px">Pro features${pro ? '' : ' (upgrade to use)'}</legend>
       <div class="field"><label for="fr">Your own thank-you page</label><input id="fr" name="redirect_url" type="url" value="${A.esc(f.redirect_url || '')}" placeholder="https://yoursite.com/thanks"></div>
       <div class="field"><label for="fd">Only accept from these domains</label><input id="fd" name="allowed_domains" value="${A.esc(f.allowed_domains || '')}" placeholder="yoursite.com"><div class="hint">Comma separated. Leave empty to accept from anywhere.</div></div>

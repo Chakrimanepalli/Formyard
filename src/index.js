@@ -1,7 +1,7 @@
 import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, rid, HttpError, clientIp, verifyTurnstile, log , emailEnabled, sendEmail } from './core.js';
 
 const PLANS = {
-  free: { name: 'Free', price: 0, limits: { forms: 2, monthly: 100, webhooks: false }, features: ['2 forms', '100 submissions a month', 'Spam filter and inbox', 'Email alerts', 'CSV export'] },
+  free: { name: 'Free', price: 0, limits: { forms: 2, monthly: 100, webhooks: false }, features: ['2 forms', '100 submissions a month', 'Spam filter and inbox', 'Email alerts', 'Automatic reply to the sender', 'CSV export'] },
   pro: { name: 'Pro', price: 199, popular: true, limits: { forms: 20, monthly: 2000, webhooks: true }, features: ['20 forms', '2,000 submissions a month', 'Webhooks (Zapier, Make, Sheets)', 'Custom thank-you page', 'Allowed-domain lock'] },
   business: { name: 'Business', price: 599, limits: { forms: 100, monthly: 20000, webhooks: true }, features: ['100 forms', '20,000 submissions a month', 'Everything in Pro', 'Best for agencies'] },
 };
@@ -31,6 +31,7 @@ function formInput(b, plan) {
   if (o.webhook_url && !o.webhook_url.startsWith('https://')) throw new HttpError(400, 'Webhook must start with https://');
   if ((o.webhook_url || o.redirect_url || b.allowed_domains) && plan === 'free') throw new HttpError(402, 'Webhooks, thank-you pages and domain lock are on the Pro plan');
   o.allowed_domains = String(b.allowed_domains || '').toLowerCase().split(/[\s,]+/).map((d) => d.replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean).slice(0, 10).join(',') || null;
+  o.autoreply = v.optStr(b.autoreply, 2000) || null;
   o.enabled = b.enabled === undefined ? 1 : b.enabled ? 1 : 0;
   return o;
 }
@@ -83,6 +84,7 @@ async function notify(env, f, data) {
   if (f.notify_email && emailEnabled(env)) {
     const body = Object.entries(data).map(([k, x]) => `${k}: ${x}`).join('\n');
     const reply = Object.entries(data).find(([k, x]) => /e-?mail/i.test(k) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x))?.[1];
+    if (reply && f.autoreply) jobs.push(sendEmail(env, { fromName: f.name.replace(/[<>"\r\n]/g, '').slice(0, 60), to: reply, subject: `Thanks for contacting us`, text: `${f.autoreply}\n\n---\nYour message:\n${body}`, replyTo: f.notify_email }));
     jobs.push(sendEmail(env, { fromName: 'Formyard', to: f.notify_email, subject: `New submission: ${f.name}`, text: `${body}\n\nSee all submissions in your Formyard inbox: https://formyard.c2cv.com/app`, replyTo: reply }));
   }
   if (f.webhook_url && lim(await ownerPlan(env, f.user_id)).webhooks) {
@@ -167,8 +169,8 @@ async function route(req, env, url, ctx) {
     const b = await readJson(req);
     if (!b.notify_email) b.notify_email = u.email;
     const d = formInput(b, u.plan);
-    const row = await env.DB.prepare('INSERT INTO forms (user_id, public_id, name, notify_email, redirect_url, allowed_domains, webhook_url, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *')
-      .bind(u.id, rid(6), d.name, d.notify_email, d.redirect_url, d.allowed_domains, d.webhook_url, d.enabled, now()).first();
+    const row = await env.DB.prepare('INSERT INTO forms (user_id, public_id, name, notify_email, redirect_url, allowed_domains, webhook_url, autoreply, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *')
+      .bind(u.id, rid(6), d.name, d.notify_email, d.redirect_url, d.allowed_domains, d.webhook_url, d.autoreply, d.enabled, now()).first();
     return json({ form: row }, 201);
   }
   if ((m = p.match(/^\/api\/forms\/(\d+)$/))) {
@@ -177,8 +179,8 @@ async function route(req, env, url, ctx) {
     if (M === 'GET') return json({ form: f, email_enabled: emailEnabled(env) });
     if (M === 'PATCH') {
       const d = formInput({ ...f, ...(await readJson(req)) }, u.plan);
-      await env.DB.prepare('UPDATE forms SET name = ?, notify_email = ?, redirect_url = ?, allowed_domains = ?, webhook_url = ?, enabled = ? WHERE id = ?')
-        .bind(d.name, d.notify_email, d.redirect_url, d.allowed_domains, d.webhook_url, d.enabled, f.id).run();
+      await env.DB.prepare('UPDATE forms SET name = ?, notify_email = ?, redirect_url = ?, allowed_domains = ?, webhook_url = ?, autoreply = ?, enabled = ? WHERE id = ?')
+        .bind(d.name, d.notify_email, d.redirect_url, d.allowed_domains, d.webhook_url, d.autoreply, d.enabled, f.id).run();
       return json({ form: await ownForm(env, u, f.id) });
     }
     if (M === 'DELETE') {
