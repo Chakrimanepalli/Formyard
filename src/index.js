@@ -1,4 +1,4 @@
-import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, rid, HttpError, clientIp, verifyTurnstile, log } from './core.js';
+import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, rid, HttpError, clientIp, verifyTurnstile, log , emailEnabled, sendEmail } from './core.js';
 
 const PLANS = {
   free: { name: 'Free', price: 0, limits: { forms: 2, monthly: 100, webhooks: false }, features: ['2 forms', '100 submissions a month', 'Spam filter and inbox', 'Email alerts', 'CSV export'] },
@@ -80,17 +80,16 @@ ${back ? `<a class="btn btn-primary" href="${esc(back)}">Go back</a>` : ''}<p cl
 
 async function notify(env, f, data) {
   const jobs = [];
-  if (f.notify_email && env.RESEND_API_KEY && env.ALERT_FROM) {
+  if (f.notify_email && emailEnabled(env)) {
     const body = Object.entries(data).map(([k, x]) => `${k}: ${x}`).join('\n');
     const reply = Object.entries(data).find(([k, x]) => /e-?mail/i.test(k) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x))?.[1];
-    jobs.push(fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.ALERT_FROM, to: [f.notify_email], subject: `New submission: ${f.name}`, text: `${body}\n\nSee all submissions in your Formyard inbox.`, ...(reply ? { reply_to: reply } : {}) }) }));
+    jobs.push(sendEmail(env, { fromName: 'Formyard', to: f.notify_email, subject: `New submission: ${f.name}`, text: `${body}\n\nSee all submissions in your Formyard inbox: https://formyard.c2cv.com/app`, replyTo: reply }));
   }
   if (f.webhook_url && lim(await ownerPlan(env, f.user_id)).webhooks) {
     jobs.push(fetch(f.webhook_url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ form: { id: f.public_id, name: f.name }, data, submitted_at: new Date().toISOString() }) }));
   }
   const r = await Promise.allSettled(jobs);
-  if (jobs.length) log({ msg: 'notify', form: f.id, sent: r.filter((x) => x.status === 'fulfilled' && x.value.ok).length, total: jobs.length });
+  if (jobs.length) log({ msg: 'notify', form: f.id, sent: r.filter((x) => x.status === 'fulfilled' && (x.value === true || x.value?.ok)).length, total: jobs.length });
 }
 
 async function handleSubmit(req, env, ctx, pid) {
@@ -165,7 +164,7 @@ async function route(req, env, url, ctx) {
   if ((m = p.match(/^\/api\/forms\/(\d+)$/))) {
     const u = await auth(env, req);
     const f = await ownForm(env, u, Number(m[1]));
-    if (M === 'GET') return json({ form: f, email_enabled: !!(env.RESEND_API_KEY && env.ALERT_FROM) });
+    if (M === 'GET') return json({ form: f, email_enabled: emailEnabled(env) });
     if (M === 'PATCH') {
       const d = formInput({ ...f, ...(await readJson(req)) }, u.plan);
       await env.DB.prepare('UPDATE forms SET name = ?, notify_email = ?, redirect_url = ?, allowed_domains = ?, webhook_url = ?, enabled = ? WHERE id = ?')

@@ -29,7 +29,7 @@ Special fields: `_gotcha` (spam trap), `_next` (thank-you page, Pro). Send `Acce
 | Name | Type | Needed for |
 |---|---|---|
 | `ADMIN_EMAILS` | text | Emails that see the Admin page |
-| `RESEND_API_KEY`, `ALERT_FROM` | secret / text | Submission emails (inbox works without) |
+| `RESEND_API_KEY` | secret | Emails, sent from alerts@c2cv.com (`ALERT_FROM` optional to change the sender) |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | secret | Paid plans (`rzp_test_` keys first) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | text / secret | Bot check |
 
