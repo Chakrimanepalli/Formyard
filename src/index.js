@@ -127,7 +127,17 @@ function toCsv(rows) {
   return [['submitted_at', ...cols].map(q).join(','), ...rows.map((r) => [new Date(r.created_at * 1000).toISOString(), ...cols.map((c) => r.data[c])].map(q).join(','))].join('\n');
 }
 
+async function cleanup(env) {
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(now() - 86400),
+    env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()),
+    env.DB.prepare('DELETE FROM submissions WHERE is_spam = 1 AND created_at < ?').bind(now() - 30 * 86400),
+  ]);
+}
+
 async function route(req, env, url, ctx) {
+  // Free plan allows only 5 cron triggers per account, so housekeeping runs on about 1 in 100 requests.
+  if (Math.random() < 0.01 && ctx) ctx.waitUntil(cleanup(env).catch((e) => log({ level: 'warn', msg: 'cleanup failed', e: e.message })));
   const p = url.pathname, M = req.method;
   let m;
   if ((m = p.match(/^\/f\/([A-Za-z0-9]{6,20})$/))) {
@@ -213,13 +223,7 @@ export default makeHandler({
   name: 'Formyard',
   PLANS,
   route,
-  async scheduled(event, env) {
-    await env.DB.batch([
-      env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(now() - 86400),
-      env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()),
-      env.DB.prepare('DELETE FROM submissions WHERE is_spam = 1 AND created_at < ?').bind(now() - 30 * 86400),
-    ]);
-  },
+  scheduled: (event, env) => cleanup(env),
   async usage(env, u) {
     const c = await env.DB.prepare('SELECT COUNT(*) c FROM forms WHERE user_id = ?').bind(u.id).first();
     const used = await env.DB.prepare('SELECT count FROM usage_monthly WHERE user_id = ? AND month = ?').bind(u.id, month()).first();
